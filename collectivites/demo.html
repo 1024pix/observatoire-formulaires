@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Démonstration : liste des collectivités</title>
+<style>
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; color: #1f2933; }
+  h1 { font-size: 20px; }
+  .note { background: #fff8e6; border: 1px solid #f0d68a; padding: 10px 12px; border-radius: 4px; font-size: 14px; }
+  .champ { margin: 22px 0; }
+  .champ > label.titre { display: block; font-weight: 600; margin-bottom: 6px; }
+  .choix label { display: block; margin: 4px 0; }
+  select, input[type=text] { font-size: 16px; padding: 8px; width: 100%; box-sizing: border-box; }
+  .valeur { font-family: ui-monospace, Menlo, monospace; background: #f1f3f5; padding: 10px 12px; border-radius: 4px; font-size: 14px; }
+</style>
+</head>
+<body>
+<h1>Démonstration : liste des collectivités</h1>
+<p class="note">Page de test hors 123FormBuilder. Elle imite les trois questions du formulaire et l'interface JavaScript de 123FormBuilder, pour vérifier le comportement de collectivites.js avant de le brancher sur le vrai formulaire.</p>
+
+<div class="champ" data-id="101">
+  <label class="titre">Pour quel type de structure travaillez-vous ?</label>
+  <div class="choix">
+    <label><input type="radio" name="type" value="Région"> Région</label>
+    <label><input type="radio" name="type" value="Département"> Département</label>
+    <label><input type="radio" name="type" value="Commune"> Commune</label>
+    <label><input type="radio" name="type" value="Intercommunalité (communauté de communes, d'agglomération, urbaine)"> Intercommunalité (communauté de communes, d'agglomération, urbaine)</label>
+    <label><input type="radio" name="type" value="Métropole"> Métropole</label>
+    <label><input type="radio" name="type" value="Autre établissement public local (CCAS, SDIS, syndicat, centre de gestion…)"> Autre établissement public local (CCAS, SDIS, syndicat, centre de gestion…)</label>
+  </div>
+</div>
+
+<div class="champ" data-id="102">
+  <label class="titre" for="dep">Dans quel département se situe votre collectivité ?</label>
+  <select id="dep">
+    <option value="">Choisir…</option>
+          <option>01 - Ain</option>
+          <option>02 - Aisne</option>
+          <option>03 - Allier</option>
+          <option>04 - Alpes-de-Haute-Provence</option>
+          <option>05 - Hautes-Alpes</option>
+          <option>06 - Alpes-Maritimes</option>
+          <option>07 - Ardèche</option>
+          <option>08 - Ardennes</option>
+          <option>09 - Ariège</option>
+          <option>10 - Aube</option>
+          <option>11 - Aude</option>
+          <option>12 - Aveyron</option>
+          <option>13 - Bouches-du-Rhône</option>
+          <option>14 - Calvados</option>
+          <option>15 - Cantal</option>
+          <option>16 - Charente</option>
+          <option>17 - Charente-Maritime</option>
+          <option>18 - Cher</option>
+          <option>19 - Corrèze</option>
+          <option>2A - Corse-du-Sud</option>
+          <option>2B - Haute-Corse</option>
+          <option>21 - Côte-d&#x27;Or</option>
+          <option>22 - Côtes-d&#x27;Armor</option>
+          <option>23 - Creuse</option>
+          <option>24 - Dordogne</option>
+          <option>25 - Doubs</option>
+          <option>26 - Drôme</option>
+          <option>27 - Eure</option>
+          <option>28 - Eure-et-Loir</option>
+          <option>29 - Finistère</option>
+          <option>30 - Gard</option>
+          <option>31 - Haute-Garonne</option>
+          <option>32 - Gers</option>
+          <option>33 - Gironde</option>
+          <option>34 - Hérault</option>
+          <option>35 - Ille-et-Vilaine</option>
+          <option>36 - Indre</option>
+          <option>37 - Indre-et-Loire</option>
+          <option>38 - Isère</option>
+          <option>39 - Jura</option>
+          <option>40 - Landes</option>
+          <option>41 - Loir-et-Cher</option>
+          <option>42 - Loire</option>
+          <option>43 - Haute-Loire</option>
+          <option>44 - Loire-Atlantique</option>
+          <option>45 - Loiret</option>
+          <option>46 - Lot</option>
+          <option>47 - Lot-et-Garonne</option>
+          <option>48 - Lozère</option>
+          <option>49 - Maine-et-Loire</option>
+          <option>50 - Manche</option>
+          <option>51 - Marne</option>
+          <option>52 - Haute-Marne</option>
+          <option>53 - Mayenne</option>
+          <option>54 - Meurthe-et-Moselle</option>
+          <option>55 - Meuse</option>
+          <option>56 - Morbihan</option>
+          <option>57 - Moselle</option>
+          <option>58 - Nièvre</option>
+          <option>59 - Nord</option>
+          <option>60 - Oise</option>
+          <option>61 - Orne</option>
+          <option>62 - Pas-de-Calais</option>
+          <option>63 - Puy-de-Dôme</option>
+          <option>64 - Pyrénées-Atlantiques</option>
+          <option>65 - Hautes-Pyrénées</option>
+          <option>66 - Pyrénées-Orientales</option>
+          <option>67 - Bas-Rhin</option>
+          <option>68 - Haut-Rhin</option>
+          <option>69 - Rhône</option>
+          <option>70 - Haute-Saône</option>
+          <option>71 - Saône-et-Loire</option>
+          <option>72 - Sarthe</option>
+          <option>73 - Savoie</option>
+          <option>74 - Haute-Savoie</option>
+          <option>75 - Paris</option>
+          <option>76 - Seine-Maritime</option>
+          <option>77 - Seine-et-Marne</option>
+          <option>78 - Yvelines</option>
+          <option>79 - Deux-Sèvres</option>
+          <option>80 - Somme</option>
+          <option>81 - Tarn</option>
+          <option>82 - Tarn-et-Garonne</option>
+          <option>83 - Var</option>
+          <option>84 - Vaucluse</option>
+          <option>85 - Vendée</option>
+          <option>86 - Vienne</option>
+          <option>87 - Haute-Vienne</option>
+          <option>88 - Vosges</option>
+          <option>89 - Yonne</option>
+          <option>90 - Territoire de Belfort</option>
+          <option>91 - Essonne</option>
+          <option>92 - Hauts-de-Seine</option>
+          <option>93 - Seine-Saint-Denis</option>
+          <option>94 - Val-de-Marne</option>
+          <option>95 - Val-d&#x27;Oise</option>
+          <option>971 - Guadeloupe</option>
+          <option>972 - Martinique</option>
+          <option>973 - Guyane</option>
+          <option>974 - La Réunion</option>
+          <option>976 - Mayotte</option>
+  </select>
+</div>
+
+<div class="champ" data-id="103" hidden>
+  <label class="titre">Quel est le nom de votre collectivité ?</label>
+  <input type="text" id="collectivite">
+</div>
+
+<p><strong>Valeur enregistrée dans le champ 123FormBuilder :</strong></p>
+<div class="valeur" id="valeur">(vide)</div>
+
+<script>
+  // Imitation minimale de l'interface JavaScript de 123FormBuilder (loader.getEngine)
+  (function () {
+    var valeurs = { '101': '', '102': '', '103': '' };
+    var abonnes = {};
+    function notifier(id) { (abonnes[id] || []).forEach(function (fn) { fn(); }); }
+    function controle(id) {
+      return {
+        on: function (evt, fn) { if (evt === 'value-change') (abonnes[id] = abonnes[id] || []).push(fn); },
+        getProperty: function () { return { '101': valeurs['101'], '102': valeurs['102'], '103': valeurs['103'] }[id]; },
+        setValue: function (o) {
+          valeurs[id] = o.value;
+          var input = document.querySelector('[data-id="103"] #collectivite');
+          if (id === '103' && input) input.value = o.value;
+          if (id === '103') document.getElementById('valeur').textContent = o.value || '(vide)';
+          notifier(id);
+        }
+      };
+    }
+    window.loader = { getEngine: function () { return { getDocument: function () { return { getElementById: controle }; } }; } };
+    window.__valeurs = valeurs;
+
+    // Règle d'affichage, comme dans 123FormBuilder : le champ n'apparaît que pour commune, interco ou métropole
+    function regle() {
+      var t = valeurs['101'];
+      document.querySelector('[data-id="103"]').hidden = !/^(Commune|Intercommunalit|M\u00e9tropole)/.test(t);
+    }
+    document.querySelectorAll('[data-id="101"] input').forEach(function (r) {
+      r.addEventListener('change', function () { valeurs['101'] = r.value; regle(); notifier('101'); });
+    });
+    document.getElementById('dep').addEventListener('change', function (e) {
+      valeurs['102'] = e.target.value; notifier('102');
+    });
+  })();
+
+  // Pour la démonstration : les données sont lues dans le même dossier que cette page
+  window.PixCollectivitesConfig = { baseUrl: './', champType: '101', champDepartement: '102', champCollectivite: '103' };
+</script>
+<script src="collectivites.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+window.PixCollectivites&&window.PixCollectivites.recevoir("75",[["200054781","Métropole du Grand Paris","METRO","",""],["217500016","Paris","COM","75001 75002 75003 75004 75005 75006 75007 75008 75009 75010 75011 75012 75013 75014 75015 75016 75017 75018 75019 75020 75116",""]]);
