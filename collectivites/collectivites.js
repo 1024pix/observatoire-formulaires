@@ -18,7 +18,7 @@
   /* ===================== CONFIGURATION ===================== */
   var CONFIG = {
     // Adresse du dossier "collectivites" publié sur GitHub Pages, avec la barre oblique finale
-    baseUrl: 'https://1024pix.github.io/NOM-DU-DEPOT/collectivites/',
+    baseUrl: 'https://1024pix.github.io/observatoire-formulaires/collectivites/',
 
     // Identifiants des champs 123FormBuilder (attribut data-id, visible avec clic droit > Inspecter)
     champType: '',          // question « type de structure » (laisser vide pour ne pas filtrer par type)
