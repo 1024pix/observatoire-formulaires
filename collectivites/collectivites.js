@@ -19,11 +19,9 @@
   var CONFIG = {
     // Adresse du dossier "collectivites" publié sur GitHub Pages, avec la barre oblique finale
     baseUrl: 'https://1024pix.github.io/observatoire-formulaires/collectivites/',
-
-    // Identifiants des champs 123FormBuilder (attribut data-id, visible avec clic droit > Inspecter)
-    champType: '',          // question « type de structure » (laisser vide pour ne pas filtrer par type)
-    champDepartement: '',   // menu déroulant des départements (options de listes_a_coller/departements.txt)
-    champCollectivite: '',  // champ texte court, obligatoire, qui reçoit la valeur
+    champType: '3651988',
+    champDepartement: '3652339',
+    champCollectivite: '3652341',
 
     // Début du libellé de chaque réponse à la question « type » (sans accent ni majuscule)
     // et types de structures proposés dans la liste pour cette réponse
