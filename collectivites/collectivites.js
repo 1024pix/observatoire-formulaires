@@ -19,9 +19,11 @@
   var CONFIG = {
     // Adresse du dossier "collectivites" publié sur GitHub Pages, avec la barre oblique finale
     baseUrl: 'https://1024pix.github.io/observatoire-formulaires/collectivites/',
-    champType: '3651988',
-    champDepartement: '3652339',
-    champCollectivite: '3652341',
+
+    // Identifiants des champs 123FormBuilder (attribut data-id, visible avec clic droit > Inspecter)
+    champType: '3651988',          // question « type de structure » (laisser vide pour ne pas filtrer par type)
+    champDepartement: '3652339',   // menu déroulant des départements (options de listes_a_coller/departements.txt)
+    champCollectivite: '3652341',  // champ texte court, obligatoire, qui reçoit la valeur
 
     // Début du libellé de chaque réponse à la question « type » (sans accent ni majuscule)
     // et types de structures proposés dans la liste pour cette réponse
@@ -52,7 +54,8 @@
   };
   /* ========================================================= */
 
-  var VERSION = '2026-12-09';
+  var VERSION = '2026-12-09';        // version des listes de communes (à changer seulement si elles sont régénérées)
+  var VERSION_SCRIPT = '2026-12-10'; // version du script, affichée par PixCollectivites.diagnostic()
   var VALEUR_NON_TROUVEE = 'NON_TROUVEE';
   var VALEUR_NON_CHARGEE = 'NON_CHARGEE';
   var SEPARATEUR = ' | ';
@@ -126,16 +129,34 @@
     return cont ? cont.querySelector('input[type="text"]:not(.pix-coll-saisie), input:not([type]):not(.pix-coll-saisie), textarea') : null;
   }
 
+  function coucheDom() {
+    try { return window.loader.getDOMAbstractionLayer(); } catch (e) { return null; }
+  }
+
+  // 123FormBuilder renvoie false, null ou une chaîne vide quand il n'a pas de réponse exploitable
+  function estVide(v) {
+    return v === undefined || v === null || v === false || v === '' || (Array.isArray(v) && !v.length);
+  }
+
+  function texteChoix(el, cont) {
+    if (!el) return '';
+    if (el.labels && el.labels.length) return el.labels[0].textContent;
+    var parentLabel = el.closest ? el.closest('label') : null;
+    if (parentLabel) return parentLabel.textContent;
+    var lab = el.id ? cont.querySelector('label[for="' + el.id + '"]') : null;
+    if (lab) return lab.textContent;
+    return el.getAttribute('aria-label') || el.value || el.textContent || '';
+  }
+
   function lireDepuisDom(id) {
     var c = conteneur(id);
     if (!c) return '';
     var sel = c.querySelector('select');
     if (sel && sel.selectedIndex >= 0) return sel.options[sel.selectedIndex].text;
     var coche = c.querySelector('input[type="radio"]:checked, input[type="checkbox"]:checked');
-    if (coche) {
-      var lab = coche.id ? c.querySelector('label[for="' + coche.id + '"]') : null;
-      return coche.value || (lab ? lab.textContent : '');
-    }
+    if (coche) return texteChoix(coche, c).trim();
+    var aria = c.querySelector('[role="radio"][aria-checked="true"], [role="option"][aria-selected="true"]');
+    if (aria) return (aria.getAttribute('aria-label') || aria.textContent || '').trim();
     var saisie = champNatif(c);
     return saisie ? saisie.value : '';
   }
@@ -144,11 +165,21 @@
     if (!id) return '';
     var c = controle(id), v;
     if (c) { try { v = c.getProperty('value.value'); } catch (e) { v = undefined; } }
-    if (v === undefined || v === null || v === '') {
-      try { v = window.loader.getDOMAbstractionLayer().getControlValueById(String(id)); } catch (e) { v = undefined; }
+    if (estVide(v)) {
+      var dal = coucheDom();
+      if (dal) { try { v = dal.getControlValueById(String(id)); } catch (e) { v = undefined; } }
     }
-    var texte = versTexte(v);
+    var texte = estVide(v) ? '' : versTexte(v);
     return texte || lireDepuisDom(id);
+  }
+
+  // Écrit la valeur dans un champ texte géré par un framework (React ou équivalent)
+  function ecrireDansChamp(saisie, texte) {
+    var proto = saisie.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+    var desc = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (desc && desc.set) desc.set.call(saisie, texte); else saisie.value = texte;
+    saisie.dispatchEvent(new Event('input', { bubbles: true }));
+    saisie.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function ecrireValeur(id, texte) {
@@ -156,13 +187,16 @@
     if (c) {
       try { c.setValue({ value: texte }); return; } catch (e) { /* solution suivante */ }
     }
-    try { window.loader.getDOMAbstractionLayer().setControlValueById(String(id), texte); return; } catch (e) { /* solution suivante */ }
-    var saisie = champNatif(conteneur(id));
-    if (saisie) {
-      saisie.value = texte;
-      saisie.dispatchEvent(new Event('input', { bubbles: true }));
-      saisie.dispatchEvent(new Event('change', { bubbles: true }));
+    var dal = coucheDom();
+    if (dal) {
+      try {
+        dal.setControlValueById(String(id), texte);
+        var relu = dal.getControlValueById(String(id));
+        if ((estVide(relu) ? '' : versTexte(relu)) === texte) return;
+      } catch (e) { /* solution suivante */ }
     }
+    var saisie = champNatif(conteneur(id));
+    if (saisie) ecrireDansChamp(saisie, texte);
   }
 
   function ecouter(id, fn) {
@@ -340,24 +374,55 @@
       if (li) choisirIndex(Number(li.getAttribute('data-index')));
     });
 
+    // Isole la zone de recherche des gestionnaires d'événements du formulaire
+    ['keydown', 'keyup', 'keypress', 'input', 'change', 'mousedown', 'mouseup', 'click',
+      'pointerdown', 'pointerup', 'touchstart', 'touchend', 'focusin', 'focusout'].forEach(function (type) {
+      racine.addEventListener(type, function (ev) { ev.stopPropagation(); });
+    });
+
     return { racine: racine, saisie: saisie, liste: liste, statut: statut };
   }
 
+  function estVisible(el) {
+    return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
+  }
+
+  // La zone de recherche est placée juste APRÈS le bloc de la question, et non à l'intérieur :
+  // 123FormBuilder gère lui-même les clics et le focus dans ses blocs de question.
   function monter() {
     var cont = conteneur(CONFIG.champCollectivite);
-    if (!cont) return;
+    if (!cont || !cont.parentNode) return;
     if (!ui) ui = creerInterface();
     var natif = champNatif(cont);
     if (natif && natif.style.display !== 'none') natif.style.display = 'none';
-    if (!cont.contains(ui.racine)) {
-      if (natif && natif.parentNode) natif.parentNode.insertBefore(ui.racine, natif.nextSibling);
-      else cont.appendChild(ui.racine);
+    if (!ui.racine.isConnected || ui.racine.previousElementSibling !== cont) {
+      cont.parentNode.insertBefore(ui.racine, cont.nextSibling);
       if (!etat.valeur && etat.dep === undefined) restaurer();
       if (etat.valeur) {
         ui.saisie.value = etat.libelleChoisi;
         afficherStatut(CONFIG.textes.selection + etat.libelleChoisi, 'ok');
       }
       rafraichirEtatSaisie();
+    }
+    // Suit les règles d'affichage de 123FormBuilder : masquée quand la question l'est
+    var visible = estVisible(cont);
+    if (ui.racine.hidden === visible) ui.racine.hidden = !visible;
+    if (visible) aligner(cont);
+  }
+
+  // Aligne la zone de recherche sur l'intitulé de la question, quelle que soit la mise en page du formulaire
+  function aligner(cont) {
+    var s = ui.racine.style;
+    var cs = window.getComputedStyle(cont);
+    if (cs.gridColumn && cs.gridColumn !== 'auto' && s.gridColumn !== cs.gridColumn) s.gridColumn = cs.gridColumn;
+    s.boxSizing = 'border-box';
+    s.width = '100%';
+    s.flexBasis = '100%';
+    s.maxWidth = cont.offsetWidth + 'px';
+    var ref = cont.querySelector('[data-role="label"], label');
+    if (ref) {
+      var ecart = Math.max(0, Math.round(ref.getBoundingClientRect().left - cont.getBoundingClientRect().left)) + 'px';
+      if (s.paddingLeft !== ecart) { s.paddingLeft = ecart; s.paddingRight = ecart; }
     }
   }
 
@@ -585,8 +650,20 @@
     ['champType', 'champDepartement', 'champCollectivite'].forEach(function (cle) {
       if (CONFIG[cle] && !conteneur(CONFIG[cle]) && !controle(CONFIG[cle])) avertir(cle + ' = ' + CONFIG[cle] + ' : aucun champ avec cet identifiant (data-id)');
     });
-    avertir('lecture actuelle : type = "' + lireValeur(CONFIG.champType) + '", département = "' +
-      lireValeur(CONFIG.champDepartement) + '" (code reconnu : ' + etat.dep + ')');
+    avertir('version ' + VERSION_SCRIPT + ' | lecture actuelle : type = "' + lireValeur(CONFIG.champType) + '" (type reconnu : ' +
+      etat.typeCle + '), département = "' + lireValeur(CONFIG.champDepartement) + '" (code reconnu : ' + etat.dep + ')' +
+      ', valeur enregistrée = "' + lireValeur(CONFIG.champCollectivite) + '"');
+    if (ui) {
+      avertir('zone de recherche : ' + (ui.racine.isConnected ? 'présente' : 'absente') + ', ' +
+        (ui.racine.hidden ? 'masquée' : 'visible') + ', ' + (ui.saisie.disabled ? 'désactivée' : 'active'));
+      if (ui.racine.isConnected && !ui.racine.hidden && !ui.saisie.disabled) {
+        ui.saisie.focus();
+        setTimeout(function () {
+          avertir('focus dans la zone de recherche : ' + (document.activeElement === ui.saisie ? 'oui' : 'non (pris par ' +
+            (document.activeElement ? document.activeElement.tagName + ' ' + (document.activeElement.className || '') : 'rien') + ')'));
+        }, 300);
+      }
+    }
   }
 
   var essais = 0;
@@ -605,7 +682,7 @@
         minuteur = setTimeout(function () { minuteur = null; monter(); synchroniser(); }, 100);
       }).observe(document.body, { childList: true, subtree: true });
     }
-    setInterval(synchroniser, 500);
+    setInterval(function () { monter(); synchroniser(); }, 500);
     synchroniser();
   }
 
