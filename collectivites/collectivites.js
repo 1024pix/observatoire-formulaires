@@ -55,7 +55,7 @@
   /* ========================================================= */
 
   var VERSION = '2026-12-09';        // version des listes de communes (à changer seulement si elles sont régénérées)
-  var VERSION_SCRIPT = '2026-12-10'; // version du script, affichée par PixCollectivites.diagnostic()
+  var VERSION_SCRIPT = '2026-12-10-2'; // version du script, affichée par PixCollectivites.diagnostic()
   var VALEUR_NON_TROUVEE = 'NON_TROUVEE';
   var VALEUR_NON_CHARGEE = 'NON_CHARGEE';
   var SEPARATEUR = ' | ';
@@ -291,17 +291,20 @@
 
   /* ---------- Interface ---------- */
   var STYLE = [
-    '.pix-coll{position:relative;margin-top:4px;font-size:16px}',
-    '.pix-coll input.pix-coll-saisie{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px;border:1px solid #9aa3ad;border-radius:4px;background:#fff;color:#1f2933}',
+    '.pix-coll{font-size:16px}',
+    '.pix-coll .pix-coll-champ{position:relative}',
+    '.pix-coll input.pix-coll-saisie{width:100%;box-sizing:border-box;font-size:16px;padding:10px 40px 10px 14px;border:1px solid #9aa3ad;border-radius:4px;background-color:#fff;color:#1f2933;' +
+      'background-image:url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2718%27 height=%2718%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%236b7280%27 stroke-width=%272.2%27 stroke-linecap=%27round%27%3E%3Ccircle cx=%2711%27 cy=%2711%27 r=%277%27/%3E%3Cpath d=%27M20 20l-4-4%27/%3E%3C/svg%3E");' +
+      'background-repeat:no-repeat;background-position:right 14px center}',
     '.pix-coll input.pix-coll-saisie:focus{outline:2px solid #3d68ff;outline-offset:1px}',
-    '.pix-coll input.pix-coll-saisie:disabled{background:#f1f3f5;color:#6b7280}',
-    '.pix-coll ul.pix-coll-liste{list-style:none;margin:2px 0 0;padding:0;max-height:280px;overflow-y:auto;border:1px solid #9aa3ad;border-radius:4px;background:#fff;position:absolute;left:0;right:0;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,.12)}',
+    '.pix-coll input.pix-coll-saisie:disabled{background-color:#f1f3f5;color:#6b7280}',
+    '.pix-coll ul.pix-coll-liste{list-style:none;margin:4px 0 0;padding:0;max-height:280px;overflow-y:auto;border:1px solid #9aa3ad;border-radius:8px;background:#fff;position:absolute;left:0;right:0;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,.12)}',
     '.pix-coll li.pix-coll-option{padding:9px 12px;cursor:pointer;line-height:1.3;color:#1f2933}',
     '.pix-coll li.pix-coll-option[aria-selected="true"],.pix-coll li.pix-coll-option:hover{background:#e8eefc}',
     '.pix-coll li.pix-coll-autre{border-top:1px solid #e5e7eb;font-style:italic}',
     '.pix-coll .pix-coll-detail{display:block;font-size:13px;color:#5b6470}',
     '.pix-coll li.pix-coll-info{padding:8px 12px;font-size:13px;color:#5b6470;cursor:default}',
-    '.pix-coll .pix-coll-statut{font-size:13px;color:#5b6470;margin-top:4px;min-height:1em}',
+    '.pix-coll .pix-coll-statut{font-size:13px;color:#5b6470;margin-top:6px;padding-left:14px;min-height:1em}',
     '.pix-coll .pix-coll-statut.pix-coll-ok{color:#1b7a43}',
     '.pix-coll .pix-coll-statut.pix-coll-erreur{color:#b42318}'
   ].join('\n');
@@ -341,8 +344,11 @@
     var statut = document.createElement('div');
     statut.className = 'pix-coll-statut';
     statut.setAttribute('aria-live', 'polite');
-    racine.appendChild(saisie);
-    racine.appendChild(liste);
+    var champ = document.createElement('div');
+    champ.className = 'pix-coll-champ';
+    champ.appendChild(saisie);
+    champ.appendChild(liste);
+    racine.appendChild(champ);
     racine.appendChild(statut);
 
     saisie.addEventListener('input', function () {
@@ -387,14 +393,66 @@
     return !!(el && (el.offsetWidth || el.offsetHeight || el.getClientRects().length));
   }
 
+  // Cadre visible du champ d'origine : la zone de saisie et les éléments vides qui l'entourent,
+  // sans remonter jusqu'au texte d'aide ni au message d'erreur de 123FormBuilder
+  function cadreNatif(natif, cont) {
+    var hauteur = natif.getBoundingClientRect().height, cadre = natif, el = natif.parentElement;
+    while (el && el !== cont) {
+      if ((el.textContent || '').trim()) break;
+      if (el.querySelector('[id*="error"], [class*="error"], [role="alert"], [aria-live]')) break;
+      if (el.getBoundingClientRect().height > hauteur + 24) break;
+      cadre = el;
+      el = el.parentElement;
+    }
+    return cadre;
+  }
+
+  // Relève l'apparence du champ d'origine (bordure, arrondi, hauteur, police) pour que la zone de recherche lui ressemble
+  var apparence = null;
+  function releverApparence(natif, cadre) {
+    var porteur = natif, el = natif;
+    while (el) {
+      var c = window.getComputedStyle(el);
+      if (parseFloat(c.borderTopWidth) > 0 && c.borderTopStyle !== 'none') { porteur = el; break; }
+      if (el === cadre) break;
+      el = el.parentElement;
+    }
+    var cb = window.getComputedStyle(porteur), ci = window.getComputedStyle(natif);
+    return {
+      arrondi: cb.borderTopLeftRadius, couleurBord: cb.borderTopColor, epaisseurBord: cb.borderTopWidth,
+      hauteur: Math.round(porteur.getBoundingClientRect().height), police: ci.fontFamily
+    };
+  }
+
+  function appliquerApparence() {
+    if (!ui || !apparence) return;
+    var s = ui.saisie.style;
+    if (parseFloat(apparence.epaisseurBord) > 0) {
+      s.borderRadius = apparence.arrondi;
+      s.borderColor = apparence.couleurBord;
+      s.borderWidth = apparence.epaisseurBord;
+      ui.liste.style.borderRadius = Math.min(parseFloat(apparence.arrondi) || 0, 12) + 'px';
+    }
+    if (apparence.hauteur >= 30 && apparence.hauteur <= 70) s.minHeight = apparence.hauteur + 'px';
+    if (apparence.police) s.fontFamily = apparence.police;
+  }
+
   // La zone de recherche est placée juste APRÈS le bloc de la question, et non à l'intérieur :
   // 123FormBuilder gère lui-même les clics et le focus dans ses blocs de question.
   function monter() {
     var cont = conteneur(CONFIG.champCollectivite);
     if (!cont || !cont.parentNode) return;
     if (!ui) ui = creerInterface();
+    // Le champ d'origine et son cadre sont masqués dès que la question est affichée
+    // (ils doivent être visibles un instant pour relever leur apparence)
     var natif = champNatif(cont);
-    if (natif && natif.style.display !== 'none') natif.style.display = 'none';
+    if (natif && natif.style.display !== 'none' && estVisible(cont)) {
+      var cadre = cadreNatif(natif, cont);
+      apparence = releverApparence(natif, cadre);
+      cadre.style.display = 'none';
+      natif.style.display = 'none';
+      appliquerApparence();
+    }
     if (!ui.racine.isConnected || ui.racine.previousElementSibling !== cont) {
       cont.parentNode.insertBefore(ui.racine, cont.nextSibling);
       if (!etat.valeur && etat.dep === undefined) restaurer();
@@ -423,6 +481,12 @@
     if (ref) {
       var ecart = Math.max(0, Math.round(ref.getBoundingClientRect().left - cont.getBoundingClientRect().left)) + 'px';
       if (s.paddingLeft !== ecart) { s.paddingLeft = ecart; s.paddingRight = ecart; }
+    }
+    // Rapproche la zone du texte d'aide de la question, en gardant l'espacement avant la question suivante
+    var pb = parseFloat(cs.paddingBottom) || 0;
+    if (pb > 8) {
+      var haut = (-(pb - 8)) + 'px', bas = pb + 'px';
+      if (s.marginTop !== haut) { s.marginTop = haut; s.paddingBottom = bas; }
     }
   }
 
@@ -682,7 +746,7 @@
         minuteur = setTimeout(function () { minuteur = null; monter(); synchroniser(); }, 100);
       }).observe(document.body, { childList: true, subtree: true });
     }
-    setInterval(function () { monter(); synchroniser(); }, 500);
+    setInterval(function () { monter(); synchroniser(); }, 300);
     synchroniser();
   }
 
