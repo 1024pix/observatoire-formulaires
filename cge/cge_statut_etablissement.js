@@ -184,7 +184,7 @@
   ];
   /* ========================================================= */
 
-  var VERSION_SCRIPT = '2026-12-14-1';
+  var VERSION_SCRIPT = '2026-12-14-2';
 
   /* ---------- Outils texte ---------- */
   // Insensible aux majuscules, accents, apostrophes, ponctuation et espaces en trop
@@ -211,6 +211,13 @@
   // 123FormBuilder renvoie false, null ou une chaîne vide quand il n'a pas de réponse exploitable
   function estVide(v) {
     return v === undefined || v === null || v === false || v === '' || (Array.isArray(v) && !v.length);
+  }
+
+  // Texte affiché par la liste déroulante tant que rien n'est choisi
+  var TEXTES_PAR_DEFAUT = ['please select', 'select', 'selectionnez', 'veuillez selectionner', 'choisissez', 'choisir'];
+  function estTexteParDefaut(texte) {
+    var t = normaliser(texte);
+    return TEXTES_PAR_DEFAUT.some(function (d) { return t === d || t.indexOf(d + ' ') === 0; });
   }
 
   var estPublic = {};
@@ -249,7 +256,11 @@
     var c = conteneur(id);
     if (!c) return '';
     var sel = c.querySelector('select');
-    if (sel && sel.selectedIndex >= 0) return sel.options[sel.selectedIndex].text;
+    if (sel) {
+      var opt = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+      if (!opt || opt.value === '' || opt.disabled) return '';
+      return opt.text;
+    }
     var coche = c.querySelector('input[type="radio"]:checked, input[type="checkbox"]:checked');
     if (coche) return texteChoix(coche, c).trim();
     var aria = c.querySelector('[role="radio"][aria-checked="true"], [role="option"][aria-selected="true"]');
@@ -267,7 +278,8 @@
       if (dal) { try { v = dal.getControlValueById(String(id)); } catch (e) { v = undefined; } }
     }
     var texte = estVide(v) ? '' : versTexte(v);
-    return texte || lireDepuisDom(id);
+    texte = texte || lireDepuisDom(id);
+    return estTexteParDefaut(texte) ? '' : texte;
   }
 
   function ecrireDansChamp(saisie, texte) {
