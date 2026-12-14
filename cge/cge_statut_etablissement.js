@@ -184,7 +184,7 @@
   ];
   /* ========================================================= */
 
-  var VERSION_SCRIPT = '2026-12-14-2';
+  var VERSION_SCRIPT = '2026-12-14-3';
 
   /* ---------- Outils texte ---------- */
   // Insensible aux majuscules, accents, apostrophes, ponctuation et espaces en trop
@@ -228,9 +228,11 @@
     try { return window.loader.getEngine().getDocument(); } catch (e) { return null; }
   }
 
+  // Le moteur 123FormBuilder attend un identifiant numérique (une chaîne renvoie null)
   function controle(id) {
     var d = documentFormulaire();
     if (!d || !id) return null;
+    try { var c = d.getElementById(Number(id)); if (c) return c; } catch (e) { /* essai suivant */ }
     try { return d.getElementById(String(id)); } catch (e) { return null; }
   }
 
@@ -273,10 +275,12 @@
     if (!id) return '';
     var c = controle(id), v;
     if (c) { try { v = c.getProperty('value.value'); } catch (e) { v = undefined; } }
-    if (estVide(v)) {
+    if (estVide(v) || typeof v === 'boolean') {
       var dal = coucheDom();
       if (dal) { try { v = dal.getControlValueById(String(id)); } catch (e) { v = undefined; } }
     }
+    // Pour un bouton radio, la couche DOM renvoie true : le libellé est alors lu dans la page
+    if (typeof v === 'boolean') v = undefined;
     var texte = estVide(v) ? '' : versTexte(v);
     texte = texte || lireDepuisDom(id);
     return estTexteParDefaut(texte) ? '' : texte;
@@ -290,11 +294,8 @@
     saisie.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
+  // Écriture par la couche DOM d'abord : c'est la voie validée en test avec les règles 123FormBuilder
   function ecrireValeur(id, texte) {
-    var c = controle(id);
-    if (c) {
-      try { c.setValue({ value: texte }); return; } catch (e) { /* solution suivante */ }
-    }
     var dal = coucheDom();
     if (dal) {
       try {
@@ -302,6 +303,10 @@
         var relu = dal.getControlValueById(String(id));
         if ((estVide(relu) ? '' : versTexte(relu)) === texte) return;
       } catch (e) { /* solution suivante */ }
+    }
+    var c = controle(id);
+    if (c) {
+      try { c.setValue({ value: texte }); return; } catch (e) { /* solution suivante */ }
     }
     var cont = conteneur(id);
     var saisie = cont ? cont.querySelector('input[type="text"], input:not([type]), textarea') : null;
